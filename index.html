@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tejas X Arena</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+input,textarea{user-select:text!important;-webkit-user-select:text!important;touch-action:auto;font-size:16px}
+html,body{height:100%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#24324a,#0b1020 75%);font-family:system-ui,sans-serif;color:#fff}
+.scr{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;background:linear-gradient(135deg,#030712,#0a1128);overflow-y:auto}
+.scr.on{display:flex}
+h1{color:#ffaa00;font-size:24px;letter-spacing:2px;text-align:center}
+.sub{color:#00f0ff;font-size:12px;text-align:center}
+.card{width:100%;max-width:380px;padding:18px;text-align:center;cursor:pointer;background:rgba(10,25,45,.9);border:2px solid #00f0ff;border-radius:16px;box-shadow:0 0 20px #00f0ff40}
+.card:active{transform:scale(.97);border-color:#ffaa00}
+.card b{display:block;color:#ffaa00;font-size:17px;margin-bottom:4px}
+.card i{font-style:normal;font-size:12px;color:#aab8c2}
+canvas#stage,canvas#board{position:fixed;inset:0;width:100%;height:100%;display:none;z-index:1;touch-action:none}
+#fx{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .4s;mix-blend-mode:screen;background:linear-gradient(120deg,#f0f,#0ff,#ff0,#f0f);background-size:300% 300%;animation:d 1.5s linear infinite}
+@keyframes d{to{background-position:300% 0}}
+#bubble{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:40;max-width:46vw;background:rgba(8,15,30,.9);border:1px solid #00f0ff;border-radius:14px;padding:10px 14px;font-size:14px;text-align:center;display:none}
+#info{position:fixed;bottom:14px;left:0;right:0;text-align:center;z-index:40;color:#7af0ff;font-family:monospace;font-size:15px;display:none}
+#cam{position:fixed;top:12px;right:12px;width:140px;height:105px;z-index:45;display:none;border:2px solid #00eaff;border-radius:10px;overflow:hidden;background:#000}
+#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#back{position:fixed;top:12px;left:12px;z-index:60;display:none;background:#ff0055e6;color:#fff;border:2px solid #fff;border-radius:10px;padding:9px 14px;font-weight:700;font-size:13px}
+#hp{position:fixed;top:128px;left:12px;right:12px;z-index:40;display:none;gap:10px;align-items:center}
+.bar{flex:1;height:12px;background:#090e17;border:1px solid #444;border-radius:6px;overflow:hidden}
+.bar div{height:100%;width:100%;transition:width .1s}
+#cur{position:fixed;width:18px;height:18px;border-radius:50%;border:2px solid #f05;z-index:5;display:none;pointer-events:none;margin:-9px 0 0 -9px}
+#load{position:fixed;inset:0;z-index:90;background:#030712;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#7af0ff;font-size:14px}
+#lb{width:220px;height:8px;border:1px solid #00f0ff;border-radius:6px;overflow:hidden}#lb div{height:100%;width:30%;background:#00f0ff;animation:ld 1.2s ease-in-out infinite}
+@keyframes ld{0%{margin-left:-30%}100%{margin-left:100%}}
+#tb{position:fixed;top:58px;left:12px;z-index:60;display:none;gap:8px}
+#tb button,#tools button{background:#0a1e32e6;color:#fff;border:1px solid #00f0ff;border-radius:8px;padding:7px 10px;font-size:15px}
+#help{position:fixed;inset:0;z-index:80;background:#030712ee;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;font-size:16px;line-height:1.7}
+#help b{color:#ffaa00;font-size:22px}
+#ask{position:fixed;bottom:44px;left:12px;right:12px;z-index:40;display:none;gap:8px}
+#ask input{flex:1;padding:10px;border-radius:10px;border:1px solid #00f0ff;background:#08111fe6;color:#fff;font-size:15px}
+#ask button{background:#00f0ff;border:0;border-radius:10px;padding:0 16px;font-weight:700}
+#banner{position:fixed;top:40%;left:0;right:0;text-align:center;z-index:95;font-size:44px;font-weight:900;color:#ffaa00;text-shadow:0 0 20px #f05;display:none;pointer-events:none}
+#over{position:fixed;inset:0;z-index:85;background:#000c;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#over h1{font-size:40px}#over button{background:#ffaa00;border:0;border-radius:12px;padding:14px 28px;font-size:18px;font-weight:800}
+#flash{position:fixed;inset:0;z-index:35;pointer-events:none;background:#f02;opacity:0;transition:opacity .25s}
+#tools{position:fixed;bottom:44px;left:0;right:0;z-index:40;display:none;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+#tools input[type=color]{width:40px;height:36px;border:0;background:none}
+/* ===== AUTO FIT: phone / laptop / TV ===== */
+html,body{height:100dvh}
+.scr{padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));gap:clamp(8px,1.8vh,18px)}
+h1{font-size:clamp(20px,4.2vh,40px);letter-spacing:clamp(1px,.3vh,3px)}
+.sub{font-size:clamp(11px,1.8vh,16px)}
+.card{width:min(92vw,460px);max-width:none;padding:clamp(10px,2vh,22px)}
+.card b{font-size:clamp(15px,2.6vh,24px)}
+.card i{font-size:clamp(11px,1.7vh,15px)}
+#cam{width:clamp(90px,18vw,180px);height:auto;aspect-ratio:4/3}
+#hp{top:calc(clamp(90px,18vw,180px)*.75 + 24px)}
+#bubble{max-width:min(60vw,520px);font-size:clamp(12px,1.9vh,18px)}
+#info{font-size:clamp(12px,2vh,18px)}
+#banner{font-size:clamp(28px,9vw,70px)}
+#over h1{font-size:clamp(28px,7vw,56px)}
+#help{font-size:clamp(14px,2.2vh,20px)}
+#help b{font-size:clamp(18px,3vh,26px)}
+#back{font-size:clamp(11px,1.8vh,15px)}
+#ask,#tools{left:50%;right:auto;transform:translateX(-50%);width:min(94vw,640px)}
+#ask input{font-size:16px}
+@media (max-height:500px){
+  .scr{gap:6px;padding-top:8px;padding-bottom:8px}
+  .card{padding:8px}
+  #hp{top:calc(clamp(90px,18vw,180px)*.75 + 14px)}
+}
+@media (min-width:1100px){
+  .card{width:min(40vw,560px)}
+  #cam{width:clamp(160px,14vw,260px)}
+}
+/* ===== BIGGER ON WIDE SCREENS ===== */
+h1{font-size:clamp(20px,3.6vw,60px)}
+.sub{font-size:clamp(11px,1.5vw,22px)}
+.card{width:clamp(280px,44vw,820px)}
+.card b{font-size:clamp(15px,2.2vw,36px)}
+.card i{font-size:clamp(11px,1.5vw,24px)}
+#s-char .card{width:clamp(280px,44vw,820px)!important;height:clamp(150px,28vh,440px)!important}
+#cam{width:clamp(110px,18vw,360px)}
+#hp{top:calc(clamp(110px,18vw,360px)*.75 + 24px)}
+#bubble{font-size:clamp(12px,1.6vw,26px);max-width:min(60vw,720px)}
+#info{font-size:clamp(12px,1.6vw,24px)}
+#back,#tb button{font-size:clamp(11px,1.4vw,20px)}
+</style></head><body>
+<button id="back" onclick="location.reload()">&#x2190; HOME</button>
+
+<div id="s-home" class="scr on">
+<h1>TEJAS X ARENA</h1><p class="sub">AI ROBOT &#xB7; HAND GESTURE &#xB7; VOICE</p>
+<div class="card" onclick="go('s-mode')"><b>ROBO WORLD</b><i>Player &#x2014; choose a robot and control it with your hand</i></div>
+<div class="card" onclick="go('s-board')"><b>GESTURE BOARD</b><i>Write in the air &#x2014; Black or White board</i></div>
+<div class="card" onclick="go('s-credits')" style="border-color:#556"><b>OUR TECH TEAM</b><i>Team and school</i></div>
+</div>
+
+<div id="s-mode" class="scr"><h1>SELECT MODE</h1>
+<div class="card" onclick="pick('normal')"><b>SMART ASSIST.</b><i>Voice Q&amp;A, walk, dance, jump, size and motion control</i></div>
+<div class="card" onclick="pick('fight')" style="border-color:#ff0055"><b>FIGHTING ARENA</b><i>Boxing ring battle against an AI robot</i></div>
+</div>
+
+<div id="s-char" class="scr"><h1>CHOOSE YOUR ROBOT</h1>
+
+<div class="card" onclick="start(0)" style="max-width:420px;min-height:220px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:linear-gradient(rgba(10,25,45,.65),rgba(10,25,45,.65)),url('https://i.postimg.cc/X7ncjKqb/1791421134922.png') center/100% 100% no-repeat;text-shadow:0 2px 8px #000">
+<b style="font-size:22px;letter-spacing:2px">TITAN</b><i>Golden mech armor</i></div>
+
+<div class="card" onclick="start(1)" style="max-width:420px;min-height:220px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:linear-gradient(rgba(10,25,45,.65),rgba(10,25,45,.65)),url('https://i.postimg.cc/NfQ7s8Fw/1791421219215.png') center/100% 100% no-repeat;text-shadow:0 2px 8px #000">
+<b style="font-size:22px;letter-spacing:2px">ZETA</b><i>Sleek white-cyan AI robot</i></div>
+
+<div class="card" onclick="start(2)" style="max-width:420px;min-height:220px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:linear-gradient(rgba(10,25,45,.65),rgba(10,25,45,.65)),url('https://i.postimg.cc/4NXbfvyR/1791421460905.png') center/100% 100% no-repeat;text-shadow:0 2px 8px #000">
+<b style="font-size:22px;letter-spacing:2px">NOVA</b><i>3D cartoon human</i></div>
+
+</div>
+
+<div id="s-board" class="scr"><h1>GESTURE BOARD</h1><p class="sub">Index finger up = write &#xB7; Open palm (5) = clear</p>
+<div class="card" onclick="writeStart(1)"><b>BLACK BOARD</b><i>White ink</i></div>
+<div class="card" onclick="writeStart(0)" style="border-color:#fff"><b>WHITE BOARD</b><i>Black ink</i></div>
+</div>
+
+<div id="s-credits" class="scr"><h1>OUR TECH TEAM</h1><p class="sub">TEJAS X ARENA</p>
+<div class="card" style="cursor:default"><b>Created by Divyanshu Gupta &amp; Team</b><i>Ansh Gupta &#xB7; Atharv Singh &#xB7; Kriti Prajapati &#xB7; Abhinav Gupta &#xB7; Anshika Prajapati &#xB7; Jaanvi Singh &#xB7; Kavya Jaiswal &#xB7; Shivam Prajapati &#xB7; Rajveer Yadav &#xB7; Pawan Kushwaha</i></div>
+<div class="card" style="cursor:default;min-height:clamp(140px,22vh,260px);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:linear-gradient(rgba(10,25,45,.6),rgba(10,25,45,.6)),url('https://i.postimg.cc/jjYy1yGv/Screenshot-20261008-070234.jpg') center/cover no-repeat;text-shadow:0 2px 8px #000"><b>RPM ACADEMY</b><i style="color:#e8f0f5">Kusmhi, Gorakhpur &#xB7; Sciencopia 4.0</i></div>
+</div>
+<div id="load"><h1>TEJAS X ARENA</h1><div id="lb"><div></div></div><span>Starting camera and AI&#x2026;</span></div>
+<div id="tb"><button id="rc" style="display:none" onclick="startCam()">&#x1F4F7;</button><button onclick="showHelp()">?</button><button onclick="muted=!muted;this.textContent=muted?'&#x1F507;':'&#x1F50A;'">&#x1F50A;</button><button onclick="document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()">&#x26F6;</button></div>
+<div id="help" onclick="this.style.display='none'"></div>
+<div id="ask"><input id="q" placeholder="Type a question&#x2026;" onkeydown="if(event.key==='Enter')askType()"><button onclick="askType()">ASK</button></div>
+<div id="banner"></div><div id="flash"></div>
+<div id="over"><h1 id="ot"></h1><button onclick="location.reload()">PLAY AGAIN</button></div>
+<div id="tools"><input type="color" id="pc" oninput="penCol=this.value;er=0"><input type="range" id="ps" min="2" max="20" value="6" oninput="psz=+this.value"><button onclick="er=!er">&#x1F9FD;</button><button onclick="undo()">&#x21A9;</button><button onclick="clearBoard()">&#x1F5D1;</button><button onclick="saveImg()">&#x1F4BE;</button></div>
+<canvas id="stage"></canvas><canvas id="board"></canvas><div id="fx"></div><div id="cur"></div>
+<div id="bubble"></div><div id="info"></div>
+<div id="hp"><div class="bar"><div id="ph" style="background:linear-gradient(90deg,#f04,#fa0)"></div></div><b>VS</b><div class="bar"><div id="oh" style="background:linear-gradient(90deg,#04f,#0ef)"></div></div></div>
+<div id="cam"><video id="vid" autoplay playsinline muted></video><canvas id="cc" width="140" height="105"></canvas></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ===== PART 1: 3D HELPERS ===== */
+const $=id=>document.getElementById(id);
+let muted=false,ac;
+function sfx(f,d=.12,ty='square',v=.15,f2){if(muted)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=ty;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(t+d)}catch(e){}}
+let kind,rig,rig2,renderer,scene,camera,glowTex,discoL=[],clock=new THREE.Clock();
+function go(id){sfx(660,.08,'sine');document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');$('back').style.display='block'}
+function pick(k){kind=k;go('s-char')}
+
+const std=(c,r=.6,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const M={white:new THREE.MeshPhysicalMaterial({color:0xf4f7fb,roughness:.3,metalness:.2,clearcoat:.7,clearcoatRoughness:.2}),grey:std(0xa9b5c9,.3,.7),dark:std(0x1b2335,.4,.6),
+glass:new THREE.MeshPhysicalMaterial({color:0x070b14,roughness:.08,metalness:.5,clearcoat:1,clearcoatRoughness:.05}),glow:new THREE.MeshBasicMaterial({color:0x7af0ff}),
+gold:std(0xffb700,.25,.8),steel:std(0x1f242d,.3,.9),cyan:new THREE.MeshBasicMaterial({color:0x00f3ff}),
+skin:std(0xf1c19b,.55),hair:std(0x3a2a22,.5),shirt:std(0x3b82f6,.5),shirtD:std(0x2a62c4,.5),pants:std(0x2b3a55,.6),shoe:std(0xd94c4c,.45),sole:std(0xf4f4f4,.5),eyeW:std(0xffffff,.3),pupil:std(0x1a1410,.2),cheek:std(0xf0958a,.7),lip:std(0x8a3a3a,.5)};
+M.hairD=M.hair.clone();M.hairD.side=THREE.DoubleSide;
+
+const put=(m,x=0,y=0,z=0,sx=1,sy=1,sz=1)=>{m.position.set(x,y,z);m.scale.set(sx,sy,sz);return m};
+const sph=(r,m)=>new THREE.Mesh(new THREE.SphereGeometry(r,32,24),m);
+const box=(w,h,d,m)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+const cyl=(a,b,h,m,s=24)=>new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,s),m);
+const pv=(g,x,y,z)=>{const w=new THREE.Group();w.position.set(x,y,z);g.position.set(-x,-y,-z);w.add(g);return w};
+function rbox(w,h,d,r,bev,mat){const sw=w-2*bev,sh=h-2*bev,sr=Math.max(.01,r-bev),x=-sw/2,y=-sh/2,s=new THREE.Shape();
+s.moveTo(x+sr,y);s.lineTo(x+sw-sr,y);s.absarc(x+sw-sr,y+sr,sr,-Math.PI/2,0,false);s.lineTo(x+sw,y+sh-sr);s.absarc(x+sw-sr,y+sh-sr,sr,0,Math.PI/2,false);
+s.lineTo(x+sr,y+sh);s.absarc(x+sr,y+sh-sr,sr,Math.PI/2,Math.PI,false);s.lineTo(x,y+sr);s.absarc(x+sr,y+sr,sr,Math.PI,Math.PI*1.5,false);
+const dd=d-2*bev,g=new THREE.ExtrudeGeometry(s,{depth:dd,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:6,curveSegments:24});g.translate(0,0,-dd/2);return new THREE.Mesh(g,mat)}
+function capsule(r,h,mat){const p=[],n=14;for(let i=0;i<=n;i++){const a=-Math.PI/2+i*(Math.PI/2)/n;p.push(new THREE.Vector2(Math.max(.0001,Math.cos(a)*r),Math.sin(a)*r-h/2))}
+for(let i=0;i<=n;i++){const a=i*(Math.PI/2)/n;p.push(new THREE.Vector2(Math.max(.0001,Math.cos(a)*r),Math.sin(a)*r+h/2))}return new THREE.Mesh(new THREE.LatheGeometry(p,40),mat)}
+function halo(p,x,y,z,s){if(!glowTex){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
+r.addColorStop(0,'rgba(138,243,255,.85)');r.addColorStop(.4,'rgba(63,230,255,.3)');r.addColorStop(1,'rgba(63,230,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);glowTex=new THREE.CanvasTexture(c)}
+const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sp.position.set(x,y,z);sp.scale.set(s,s,1);p.add(sp);return sp}
+</script>
+<script>
+/* ===== PART 2: ROBOTS + STAGE ===== */
+/* ---- ROBOT 0: TEJAS PRIME (yellow mech) ---- */
+function mkTejas(){const R=new THREE.Group(),A=(o,...p)=>{o.position.set(...p);return o};
+R.add(A(box(1.4,1.3,1,M.gold),0,1.8,0));
+const pl=A(box(.5,.9,.2,M.gold),-.35,1.9,.55);pl.rotation.y=.15;const pr=A(box(.5,.9,.2,M.gold),.35,1.9,.55);pr.rotation.y=-.15;R.add(pl,pr);
+const ring=A(cyl(.22,.22,.1,M.steel,16),0,1.85,.52);ring.rotation.x=Math.PI/2;
+R.add(ring,A(sph(.15,M.cyan),0,1.85,.55),A(cyl(.45,.4,.6,M.steel,16),0,.95,0));
+const H=new THREE.Group();H.position.y=2.85;
+H.add(A(cyl(.2,.25,.3,M.steel,16),0,-.3,0),box(.7,.65,.7,M.gold),A(new THREE.Mesh(new THREE.ConeGeometry(.2,.4,4),M.gold),0,.45,0));
+const vz=A(box(.55,.15,.15,M.cyan),0,.05,.32);H.add(vz,A(box(.1,.3,.3,M.steel),-.38,.05,0),A(box(.1,.3,.3,M.steel),.38,.05,0));R.add(H);
+const arm=s=>{const g=new THREE.Group(),x=s*.95,sh=A(sph(.45,M.gold),x,2.15,0);sh.scale.set(1.2,.9,1);
+g.add(sh,A(cyl(.18,.15,.7,M.steel,16),x,1.5,0),A(sph(.18,M.gold),x,1.1,0),A(box(.35,.7,.35,M.gold),x,.6,.05),A(box(.25,.25,.25,M.steel),x,.1,.05));const w=pv(g,x,2.15,0);R.add(w);return w};
+const leg=s=>{const g=new THREE.Group(),x=s*.4;
+g.add(A(sph(.22,M.steel),x,.6,0),A(box(.38,.8,.38,M.gold),x,.15,0),A(box(.25,.25,.15,M.steel),x,-.25,.2),A(box(.35,.8,.35,M.gold),x,-.7,0),A(box(.42,.25,.7,M.steel),x,-1.15,.15));const w=pv(g,x,.6,0);R.add(w);return w};
+const o={R,armL:arm(-1),armR:arm(1),legL:leg(-1),legR:leg(1),blink:s=>vz.scale.y=s};R.position.y=1.275;return o}
+/* ---- ROBOT 1: VAYU MECH (white / cyan) ---- */
+function mkVayu(){const R=new THREE.Group(),H=new THREE.Group();H.position.y=3.5;R.add(H);
+H.add(rbox(1.9,1.5,1.3,.52,.2,M.white),put(rbox(1.56,1,.1,.38,.04,M.dark),0,-.02,.66),put(rbox(1.48,.92,.12,.34,.05,M.glass),0,-.02,.67));
+const eL=put(sph(1,M.glow),-.3,.02,.73,.11,.14,.03),eR=put(sph(1,M.glow),.3,.02,.73,.11,.14,.03);H.add(eL,eR);
+const hL=halo(H,-.3,.02,.8,.8),hR=halo(H,.3,.02,.8,.8);
+const mo=put(new THREE.Mesh(new THREE.TorusGeometry(.2,.02,10,32,Math.PI),M.glow),0,-.18,.735,1,.32,1);mo.rotation.z=Math.PI;H.add(mo);
+[-1,1].forEach(s=>{const e=cyl(.25,.25,.24,M.dark,32);e.rotation.z=Math.PI/2;e.position.set(s,0,0);const d=cyl(.06,.06,.03,M.glow,20);d.rotation.z=Math.PI/2;d.position.set(s*1.13,0,0);H.add(e,d)});
+H.add(put(cyl(.04,.04,.3,M.dark,16),0,.9,0),put(sph(.1,M.glow),0,1.08,0));halo(H,0,1.08,0,.8);
+R.add(put(cyl(.22,.22,.3,M.dark,32),0,2.64,0));
+const bs=new THREE.Shape();bs.moveTo(-.48,2.44);bs.quadraticCurveTo(0,2.52,.48,2.44);bs.lineTo(.6,1.6);bs.quadraticCurveTo(0,1.12,-.6,1.6);bs.closePath();
+const bg=new THREE.ExtrudeGeometry(bs,{depth:.7,bevelEnabled:true,bevelThickness:.15,bevelSize:.1,bevelSegments:6,curveSegments:24});bg.translate(0,0,-.35);
+R.add(new THREE.Mesh(bg,M.white),put(rbox(.76,.48,.1,.16,.04,M.glass),0,1.94,.5),put(sph(1,M.glow),0,1.94,.56,.09,.09,.04));halo(R,0,1.94,.62,.55);R.add(put(rbox(1.04,.16,.85,.08,.04,M.dark),0,1.38,0));
+const arm=s=>{const p=new THREE.Group();p.position.set(s*.8,2.36,0);p.add(sph(.18,M.dark),put(capsule(.15,.48,M.white),0,-.4,0),put(sph(.17,M.white),0,-.9,0));R.add(p);return p};
+const leg=s=>{const p=new THREE.Group();p.position.set(s*.32,1.62,0);p.add(put(capsule(.17,.56,M.white),0,-.45,0),put(sph(.18,M.dark),0,-.9,0),put(capsule(.15,.26,M.grey),0,-1.18,0),put(rbox(.6,.28,.8,.14,.08,M.white),0,-1.48,.12),put(rbox(.48,.06,.7,.03,.02,M.dark),0,-1.59,.12));R.add(p);return p};
+return{R,armL:arm(-1),armR:arm(1),legL:leg(-1),legR:leg(1),blink:s=>{eL.scale.y=eR.scale.y=.14*s;hL.scale.y=hR.scale.y=.8*s}}}
+
+/* ---- ROBOT 2: ASTRA HUMANOID (cartoon human) ---- */
+function mkHuman(){const R=new THREE.Group(),H=new THREE.Group();H.position.y=3.55;R.add(H);
+H.add(put(sph(.85,M.skin),0,0,0,1,1.06,.96));
+const hc=new THREE.Mesh(new THREE.SphereGeometry(.93,48,32,0,Math.PI*2,0,1.6),M.hairD);hc.rotation.x=-.4;hc.position.set(0,.02,-.02);H.add(hc);
+[-.33,0,.33].forEach((x,i)=>H.add(put(sph(.19,M.hair),x,.44-(i==1?.03:0),.64,1,.8,.8)));H.add(put(sph(.2,M.hair),.05,.95,.3,1,.9,1));
+const eyes=[];
+[-1,1].forEach(s=>{H.add(put(sph(.15,M.skin),s*.86,-.08,0,.6,1,.8));
+const e=new THREE.Group();e.position.set(s*.3,-.02,.72);e.add(put(sph(.17,M.eyeW),0,0,0,1,1.15,.5),put(sph(.095,M.pupil),s*.01,-.01,.07,1,1.1,.5),put(sph(.03,M.eyeW),s*.04,.05,.12,1,1,.6));H.add(e);eyes.push(e);
+const b=capsule(.028,.17,M.hair);b.rotation.z=Math.PI/2+s*.12;b.position.set(s*.3,.27,.76);H.add(b,put(sph(.12,M.cheek),s*.5,-.24,.6,1,.7,.3))});
+H.add(put(sph(.075,M.skin),0,-.17,.8));
+const mo=put(new THREE.Mesh(new THREE.TorusGeometry(.16,.022,10,32,Math.PI),M.lip),0,-.34,.75,1,.45,1);mo.rotation.z=Math.PI;H.add(mo);
+R.add(put(cyl(.17,.19,.3,M.skin,32),0,2.7,0),put(rbox(1.1,1.3,.7,.35,.15,M.shirt),0,2,0));
+const co=put(new THREE.Mesh(new THREE.TorusGeometry(.22,.06,16,32),M.shirtD),0,2.62,0);co.rotation.x=Math.PI/2;R.add(co,put(rbox(1.12,.4,.72,.2,.1,M.pants),0,1.42,0));
+const arm=s=>{const p=new THREE.Group();p.position.set(s*.74,2.5,0);p.rotation.z=-s*.08;p.add(sph(.22,M.shirt),put(capsule(.2,.35,M.shirt),0,-.38,0),put(capsule(.15,.3,M.skin),0,-.95,0),put(sph(.17,M.skin),0,-1.3,0));R.add(p);return p};
+const leg=s=>{const p=new THREE.Group();p.position.set(s*.28,1.4,0);p.add(put(capsule(.2,.75,M.pants),0,-.6,0),put(rbox(.44,.24,.72,.11,.06,M.shoe),0,-1.27,.1),put(rbox(.46,.06,.74,.03,.02,M.sole),0,-1.38,.1));R.add(p);return p};
+return{R,armL:arm(-1),armR:arm(1),legL:leg(-1),legR:leg(1),blink:s=>eyes.forEach(e=>e.scale.y=s)}}
+
+const MK=[mkTejas,mkVayu,mkHuman];
+function decor(){const g=new THREE.GridHelper(40,40,0x00f0ff,0x0b3b55);g.material.transparent=true;g.material.opacity=.35;scene.add(g);
+const r=new THREE.Mesh(new THREE.RingGeometry(1.7,1.8,64),new THREE.MeshBasicMaterial({color:0x3fe6ff,transparent:true,opacity:.6,side:THREE.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.y=.02;scene.add(r)}
+function makeRig(i){const m=MK[i](),g=new THREE.Group();g.add(m.R);m.R.traverse(o=>{if(o.isMesh)o.castShadow=true});
+m.g=g;['armL','armR'].forEach(k=>m[k].userData.b=m[k].rotation.z);scene.add(g);return m}
+
+/* ---- stage: renderer, camera, lights, floor ---- */
+function initStage(){const c=$('stage');c.style.display='block';
+renderer=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true});renderer.setPixelRatio(1);
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.shadowMap.enabled=false;
+scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(30,1,.1,100);
+const rs=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()};rs();addEventListener('resize',rs);
+camera.position.set(0,3.2,innerWidth<innerHeight?15:12.5);camera.lookAt(0,2.2,0);
+const e=document.createElement('canvas');e.width=512;e.height=256;const x=e.getContext('2d'),gr=x.createLinearGradient(0,0,0,256);
+gr.addColorStop(0,'#f2f6ff');gr.addColorStop(.5,'#aab6cc');gr.addColorStop(1,'#4b5873');x.fillStyle=gr;x.fillRect(0,0,512,256);x.fillStyle='#fff';x.fillRect(60,40,140,50);x.fillRect(320,30,150,60);
+const t=new THREE.CanvasTexture(e);t.mapping=THREE.EquirectangularReflectionMapping;t.encoding=THREE.sRGBEncoding;scene.environment=new THREE.PMREMGenerator(renderer).fromEquirectangular(t).texture;
+scene.add(new THREE.HemisphereLight(0xffffff,0x2a3550,.55));
+const k=new THREE.DirectionalLight(0xffffff,1.1);k.position.set(3,8,6);k.castShadow=true;k.shadow.mapSize.set(1024,1024);k.shadow.bias=-.0004;Object.assign(k.shadow.camera,{left:-6,right:6,top:7,bottom:-2});scene.add(k);
+const f=new THREE.DirectionalLight(0xdbe6ff,.45);f.position.set(-4,3,5);const r=new THREE.DirectionalLight(0x3fe6ff,.7);r.position.set(-5,4,-5);scene.add(f,r);
+for(let i=0;i<4;i++){const p=new THREE.PointLight(0xffffff,0,16);scene.add(p);discoL.push(p)}
+const g=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.ShadowMaterial({opacity:.35}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;scene.add(g)}
+
+/* ===== CAMERA + HAND GESTURES + NORMAL MODE + AIR WRITING ===== */
+let cand=-1,candN=0,spT=0,hand,lms=[],lv=-1,tot=0,state='idle',cur=-1,lastG=0,disco=0,jt=0,sc=1,zt=0,tx=0,ry=0;
+const music=new Audio('https://videotourl.com/audio/1791425828697-eaff40e1-5ea0-4125-96c9-f83d99f0da1b.m4a');music.loop=true;
+const D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const ext=l=>[D(l[4],l[17])>D(l[3],l[17])*1.1,...[[8,6],[12,10],[16,14],[20,18]].map(([t,p])=>D(l[t],l[0])>D(l[p],l[0]))];
+const say=t=>{const b=$('bubble');b.textContent=t;b.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>b.style.display='none',Math.max(4500,t.length*70))};
+const speak=t=>{say(t);if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.pitch=.9;speechSynthesis.speak(u)}};
+
+let camBusy=0;
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+async function startCam(){
+if(camBusy)return;camBusy=1;
+const rb=$('rc');$('cam').style.display='block';$('info').style.display='block';$('tb').style.display='flex';rb.style.display='none';
+const fail=m=>{say(m);rb.style.display='inline-block';camBusy=0};
+say('Starting camera... tap Allow if the browser asks');
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fail('Camera needs a secure https link. Open it in Chrome or Safari, not inside another app. You can still type questions below.');return}
+const v=$('vid');
+try{
+if(!v.srcObject)v.srcObject=await withTimeout(navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}},audio:false}),15000);
+await withTimeout(v.play(),6000)}
+catch(e){const n=e.name;fail(e.message==='timeout'?'Camera permission box did not appear. Open the https link in Chrome or Safari, tap the lock icon, allow Camera, then tap the camera button.':n==='NotAllowedError'||n==='SecurityError'?'Camera permission denied. Tap the lock icon in the address bar, allow Camera, then tap the camera button.':n==='NotFoundError'?'No camera found on this device.':n==='NotReadableError'?'Camera is used by another app. Close it, then tap the camera button.':'Camera error: '+(n||e.message));return}
+if(hand){camBusy=0;return}
+say('Camera ready. Loading hand AI, please wait...');
+const loadHand=async()=>{const B='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/',{HandLandmarker:H,FilesetResolver:F}=await import(B+'vision_bundle.mjs');
+const fs=await F.forVisionTasks(B+'wasm'),mk=d=>H.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:kind==='normal'?2:1});
+try{return await mk('GPU')}catch(e){return await mk('CPU')}};
+try{hand=await withTimeout(loadHand(),60000)}
+catch(e){fail('Hand AI could not load. Check your internet, then tap the camera button.');return}
+say('Hand AI ready. Show your hand!');camBusy=0}
+
+const CON=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function detect(){const v=$('vid');if(!hand||v.readyState<2||v.currentTime===lv)return;lv=v.currentTime;
+lms=hand.detectForVideo(v,performance.now()).landmarks||[];tot=lms.reduce((a,l)=>a+ext(l).filter(Boolean).length,0);
+const c=$('cc').getContext('2d');c.clearRect(0,0,140,105);c.strokeStyle='#0ef';c.fillStyle='#f05';c.lineWidth=1.5;
+lms.forEach(l=>{CON.forEach(([a,b])=>{c.beginPath();c.moveTo(l[a].x*140,l[a].y*105);c.lineTo(l[b].x*140,l[b].y*105);c.stroke()});l.forEach(p=>{c.beginPath();c.arc(p.x*140,p.y*105,2.2,0,7);c.fill()})})}
+
+/* ---- Pragya Core: finger -> action (800 ms cooldown) ---- */
+function discoOff(){disco=0;music.pause();music.currentTime=0;$('fx').style.opacity=0;discoL.forEach(l=>l.intensity=0);renderer.setClearColor(0,0)}
+function act(n){sfx(520,.1,'sine');if(n!==3&&disco)discoOff();
+if(n===0){state='idle';if(window.speechSynthesis)speechSynthesis.cancel();try{rec&&rec.abort()}catch(e){}say('Stopped')}
+else if(n===1){state='idle';listen()}
+else if(n===2){state='walk';speak('Walking, sir')}
+else if(n===3){state='dance';speak('Dancing, sir');music.play().catch(()=>{});disco=1;$('fx').style.opacity=.35}
+else if(n===10){state='idle';spT=1;speak('Rotating, sir')}
+else if(n===5){state='jump';jt=0;speak('Jumping, sir')}
+else if(n===6){state='idle';speak('Decreasing size, sir')}
+else if(n===7){state='idle';speak('Increasing size, sir')}
+else if(n===8){state='idle';speak('Moving back, sir')}
+else if(n===9){state='idle';speak('Moving forward, sir')}}
+
+function normal(dt,t){const g=rig.g;
+if(lms.length){const n=tot,now=Date.now();$('info').textContent='Fingers: '+n;
+if(n===cand)candN++;else{cand=n;candN=0}
+if(candN>=5&&n!==cur&&now-lastG>800){cur=n;lastG=now;act(n)}
+if(n===6)sc=Math.max(.45,sc-dt*.5);if(n===7)sc=Math.min(1.5,sc+dt*.5);
+if(n===8)zt=Math.max(-5,zt-dt*3);if(n===9)zt=Math.min(4,zt+dt*3);
+}
+else $('info').textContent=(hand?'Show your hand':'Hand AI not ready');
+if(state==='dance')ry+=dt*1.6;if(spT>0){spT-=dt;ry+=dt*Math.PI*2}
+g.position.x+=(tx-g.position.x)*.12;g.position.z+=(zt-g.position.z)*.12;g.rotation.y+=(ry-g.rotation.y)*(spT>0?.5:.12);g.scale.setScalar(sc);
+pose(dt,t)}
+
+function pose(dt,t){const m=rig,s=Math.sin;let y=0,xL=0,xR=0,zL=0,zR=0,lL=0,lR=0,sw=0;
+if(state==='idle'||state==='track'){y=s(t*2)*.05;xL=s(t*2)*.05;xR=-xL}
+else if(state==='walk'){const w=s(t*6);lL=w*.6;lR=-w*.6;xL=-w*.5;xR=w*.5;y=Math.abs(w)*.1}
+else if(state==='dance'){const b=t*4,k=s(b);y=Math.abs(k)*.25;lL=-Math.max(0,k)*.9;lR=-Math.max(0,-k)*.9;zR=2+s(b*2)*.6;zL=-(2-s(b*2)*.6);sw=s(b*.5)*.1}
+else if(state==='jump'){jt+=dt;const p=Math.min(jt,1);y=4.8*p*(1-p);zR=2.6;zL=-2.6;lL=lR=-.3*s(p*3.14);if(jt>1.1)state='idle'}
+m.g.position.y=y;m.R.rotation.z=sw;
+m.armL.rotation.x=xL;m.armR.rotation.x=xR;m.armL.rotation.z=m.armL.userData.b+zL;m.armR.rotation.z=m.armR.userData.b+zR;m.legL.rotation.x=lL;m.legR.rotation.x=lR;
+const p=(t%4.4)/4.4;m.blink(p<.94?1:p<.97?1-(p-.94)/.03*.92:.08+(p-.97)/.03*.92);
+if(disco){discoL.forEach((l,i)=>{l.color.setHSL((t*.3+i*.25)%1,1,.5);l.intensity=2.6;l.position.set(Math.cos(t*1.5+i*1.57)*5,1.5+i*.8,2+Math.sin(t*1.5+i*1.57)*3)});
+renderer.setClearColor(new THREE.Color().setHSL((t*.2)%1,1,.22),.8)}}
+
+/* ---- Akash Lekhan: write in the air ---- */
+let wc,dark,lp=null,sx=0,sy=0,wlast=0;
+function writeStart(d){dark=d;kind='write';document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));$('back').style.display='block';
+wc=$('board');wc.style.display='block';wc.width=innerWidth;wc.height=innerHeight;clearBoard();$('cur').style.display='block';$('tools').style.display='flex';penCol=dark?'#ffffff':'#000000';$('pc').value=penCol;showHelp();startCam();loop()}
+function clearBoard(){const c=wc.getContext('2d');c.fillStyle=dark?'#000':'#fff';c.fillRect(0,0,wc.width,wc.height)}
+let penT=0,seenT=0;
+function write(){const cu=$('cur'),now=Date.now();
+if(lms.length){seenT=now;const l=lms[0],e=ext(l),x=(1-l[8].x)*innerWidth,y=l[8].y*innerHeight;
+sx+=(x-sx)*.35;sy+=(y-sy)*.35;cu.style.display='block';cu.style.left=sx+'px';cu.style.top=sy+'px';
+if(e[1]&&!e[2])penT=now;
+if(tot>=5&&now-wlast>1500){wlast=now;clearBoard()}}
+else if(now-seenT>300){lp=null;cu.style.display='none';return}
+if(now-penT<250){const c=wc.getContext('2d');if(lp){c.strokeStyle=er?(dark?'#000':'#fff'):penCol;c.lineWidth=er?psz*4:psz;c.lineCap='round';c.beginPath();c.moveTo(lp[0],lp[1]);c.lineTo(sx,sy);c.stroke()}else snap();lp=[sx,sy]}else lp=null}
+</script>
+<script>
+/* ===== PART 3: UI HELPERS + Q&A DATA + ENGINE + ARENA + START ===== */
+let penCol='#fff',psz=6,er=0,hist=[],shake=0,sparks=[];
+function snap(){hist.push(wc.getContext('2d').getImageData(0,0,wc.width,wc.height));if(hist.length>5)hist.shift()}
+function undo(){const h=hist.pop();if(h)wc.getContext('2d').putImageData(h,0,0)}
+function saveImg(){const a=document.createElement('a');a.href=wc.toDataURL('image/png');a.download='akash-lekhan.png';a.click()}
+function askType(){const i=$('q'),v=i.value.trim();if(!v)return;i.value='';say('You: '+v);setTimeout(()=>speak(answer(v)),400)}
+const HELP={normal:['\u270a Fist \u2014 stop everything','1 finger \u2014 ask a question (mic)','2 \u2014 walk \u00b7 3 \u2014 dance \u00b7 5 \u2014 jump','6 \u2014 smaller \u00b7 7 \u2014 bigger','8 \u2014 move back \u00b7 9 \u2014 move forward','Both hands open (10) \u2014 rotate','Or type your question in the box below'],
+fight:['\u270a Fist \u2014 shield','1 \u2014 step back \u00b7 2 \u2014 fast spin','3 \u2014 combo punches and kicks','4 \u2014 single punch \u00b7 5 \u2014 stop','Hit first to start the fight!'],
+write:['\u261d Index finger up \u2014 write','\u270b Open palm \u2014 clear the board','Use the bar below: colour, size, eraser, undo, save']};
+function showHelp(){const h=$('help');h.innerHTML='<b>HOW TO PLAY</b>'+HELP[kind].map(x=>'<div>'+x+'</div>').join('')+'<small style="color:#8fa3c7">Tap anywhere to close</small>';h.style.display='flex';clearTimeout(showHelp.t);showHelp.t=setTimeout(()=>h.style.display='none',8000)}
+function banner(t,ms,cb){const b=$('banner');b.textContent=t;b.style.display='block';sfx(300,.4,'sawtooth',.2,600);setTimeout(()=>{b.style.display='none';cb&&cb()},ms)}
+function hitFx(x,pl){sfx(110,.18,'sawtooth',.25,40);shake=.2;sparks.push(halo(scene,x,1.4,.6,1.4));if(pl){const f=$('flash');f.style.opacity=.35;setTimeout(()=>f.style.opacity=0,120)}}
+
+/* ===== PART 1 of 3: Q&A DATA (about Tejas, school, science, body) =====
+   Format: ['group1&group2', 'answer']  ->  inside a group, | means "or".
+   An entry matches when EVERY group has at least one word found in the question. */
+const QA1=[
+['hello|hey|hi|namaste|good morning|good afternoon|good evening','Hello sir, I am Tejas! How may I help you?'],
+['how are you','I am doing great, sir. Ready to help!'],
+['thank','You are welcome, sir!'],
+['yourself|who are you|your name|introduce|what are you','I am Tejas, an AI assistant created by Divyanshu Gupta and his team for the Tejas X Arena project.'],
+['who&made|created|built|developed|invented&you|tejas|robot','I was created by Divyanshu Gupta and his team at RPM Academy.'],
+['what can you do|what do you do|your feature|abilit|help me','I can answer questions, walk, dance, jump, change size and fight in the arena. Show one finger and ask me anything!'],
+['team|member&name|member|who|list|team','Divyanshu Gupta, Ansh Gupta, Atharv Singh, Kriti Prajapati, Abhinav Gupta, Anshika Prajapati, Jaanvi Singh, Kavya Jaiswal, Shivam Prajapati, Rajveer Yadav and Pawan Kushwaha.'],
+['school|academy|rpm','I was created by the students of RPM Academy.'],
+['chairman','The chairman of RPM Academy is Mr. Ajay Kumar Shahi.'],
+['director','The director of RPM Academy is Mr. Raj Raditya Shahi.'],
+['principal','The principal of RPM Academy is Mr. Krishna Singh.'],
+['microorganism|microbe','Microorganisms are tiny living organisms visible only under a microscope.'],
+['microorganism|microbe&four|4|type|kind|example|name','The four main microorganisms are bacteria, fungi, protozoa and algae.'],
+['curd|yogurt|yoghurt|dahi','Lactobacillus bacteria turn milk into curd.'],
+['smallpox','Edward Jenner developed the smallpox vaccine in 1796.'],
+['penicillin','Alexander Fleming discovered penicillin in 1929.'],
+['photosynth','Photosynthesis is how green plants make food using sunlight, water and carbon dioxide, releasing oxygen.'],
+['water&formula|h2o|chemical|made of|made up','The chemical formula of water is H2O.'],
+['breath|inhale|respire','We breathe in oxygen and breathe out carbon dioxide.'],
+['mitochondria|powerhouse','Mitochondria are the powerhouse of the cell.'],
+['cell&basic|unit|discover|first','The cell is the basic unit of life. Robert Hooke discovered it in 1665.'],
+['dna','DNA carries the genetic information of living things.'],
+['atom','An atom is the smallest unit of matter, made of protons, neutrons and electrons.'],
+['speed&light','Light travels at about 300,000 kilometers per second.'],
+['speed&sound','Sound travels at about 343 meters per second in air.'],
+['gravity','Gravity is the force that pulls objects toward each other. Isaac Newton explained it.'],
+['newton','Sir Isaac Newton gave the three laws of motion and the law of gravitation.'],
+['heart','The heart pumps blood around the body. It has four chambers.'],
+['bone&how many|number|total|adult','An adult human body has 206 bones.'],
+['teeth|tooth&how many|number|adult','An adult has 32 teeth.'],
+['largest|biggest&organ|body part','The skin is the largest organ of the human body.'],
+['vitamin c','Vitamin C is found in citrus fruits like oranges and lemons.'],
+['vitamin d','Vitamin D is made by our skin from sunlight.'],
+['biology|study of living|study living','Biology is the study of living things.'],
+['metal&liquid|room temperature','Mercury is the only metal that is liquid at room temperature.'],
+['hardest','Diamond is the hardest natural substance.'],
+['boiling|boil','Water boils at 100 degrees Celsius.'],
+['freezing|freeze','Water freezes at 0 degrees Celsius.'],
+['matter&state|solid|liquid','The three states of matter are solid, liquid and gas.'],
+['water cycle','The water cycle has four steps: evaporation, condensation, precipitation and collection.'],
+['global warming|greenhouse','Global warming is the rise in Earth temperature caused by greenhouse gases like carbon dioxide.'],
+['renewable','Renewable energy comes from sources that never run out, like solar, wind and hydro power.'],
+['ozone','The ozone layer protects us from the harmful ultraviolet rays of the Sun.'],
+['periodic table|mendeleev','Dmitri Mendeleev created the periodic table.'],
+['bulb&who|invent|discover','Thomas Edison invented the practical electric bulb.'],
+['telephone&who|invent|discover','Alexander Graham Bell invented the telephone.']
+];
+/* ===== PART 2 of 3: Q&A DATA (space, ISRO, technology, India GK) ===== */
+const QA2=[
+['sun&what|tell|about|star','The Sun is a star at the centre of our solar system.'],
+['planet&how many|number|total','There are eight planets in our solar system.'],
+['largest|biggest&planet','Jupiter is the largest planet.'],
+['smallest&planet','Mercury is the smallest planet.'],
+['hottest&planet','Venus is the hottest planet.'],
+['red planet|mars','Mars is called the Red Planet.'],
+['earth&rotate|rotation|day|revolve','Earth rotates once in 24 hours and revolves around the Sun in about 365 days.'],
+['moon&what|about|tell|satellite','The Moon is the natural satellite of Earth.'],
+['eclipse','A solar eclipse happens when the Moon comes between the Sun and Earth.'],
+['isro','ISRO is the Indian Space Research Organisation, the space agency of India.'],
+['isro&full|stand|meaning|abbreviation','ISRO stands for Indian Space Research Organisation.'],
+['isro&headquarter|located|where|based|office','The headquarters of ISRO is in Bengaluru, Karnataka.'],
+['south pole|chandrayaan','Chandrayaan-3 landed near the Moon south pole in 2023.'],
+['aditya|solar mission','Aditya-L1 is the solar mission of ISRO.'],
+['father&space|isro','Dr. Vikram Sarabhai is the father of the Indian space programme.'],
+['rover|pragyan','Pragyan was the rover of Chandrayaan-3.'],
+['lander|vikram','Vikram was the lander of Chandrayaan-3.'],
+['mangalyaan|mars mission','Mangalyaan, launched in 2013, made India the first Asian nation to reach Mars orbit.'],
+['aryabhata','Aryabhata was the first satellite of India, launched in 1975.'],
+['first&indian&space|astronaut|rakesh','Rakesh Sharma was the first Indian in space, in 1984.'],
+['first&moon&man|human|person|walk|land|step','Neil Armstrong was the first human to walk on the Moon, in 1969.'],
+['nasa','NASA is the National Aeronautics and Space Administration of the USA.'],
+['ai|artificial intelligence','AI is Artificial Intelligence: machines programmed to think and learn like humans.'],
+['robot','A robot is a programmable machine designed to carry out tasks automatically.'],
+['mediapipe','MediaPipe is an open-source Google framework used for computer vision and hand tracking.'],
+['three js|threejs','Three.js is a JavaScript library that renders 3D graphics in web browsers using WebGL.'],
+['html','HTML is the language used to build web pages.'],
+['javascript','JavaScript is the programming language that makes websites interactive.'],
+['computer&father|invent','Charles Babbage is the father of the computer.'],
+['internet&what|about|tell','The internet is a global network that connects billions of devices.'],
+['cpu|processor','The CPU is the brain of the computer.'],
+['coding|programming','Coding means writing instructions that a computer can follow.'],
+['father&constitution','Dr. B. R. Ambedkar is the father of the Indian Constitution.'],
+['draft&constitution','The Constitution took 2 years, 11 months and 18 days to draft.'],
+['education&right|article','Article 21A gives the right to education.'],
+['prime minister|pm','Shri Narendra Modi is the Prime Minister of India.'],
+['president','Droupadi Murmu is the President of India.'],
+['capital&india','New Delhi is the capital of India.'],
+['independence','India became independent on 15th August 1947.'],
+['republic','Republic Day is celebrated on 26th January.'],
+['gandhi|father of the nation|father of nation','Mahatma Gandhi is the Father of the Nation.'],
+['national&animal','The national animal of India is the tiger.'],
+['national&bird','The national bird of India is the peacock.'],
+['national&flower','The national flower of India is the lotus.'],
+['anthem','The national anthem is Jana Gana Mana, written by Rabindranath Tagore.'],
+['taj mahal','The Taj Mahal is in Agra and was built by Emperor Shah Jahan.'],
+['longest&river','The Nile is the longest river in the world.'],
+['ganga|ganges','The Ganga is the holiest river of India.'],
+['continent&largest|biggest','Asia is the largest continent.'],
+['ocean&largest|biggest','The Pacific Ocean is the largest ocean.'],
+['everest|highest mountain|tallest mountain','Mount Everest is the highest mountain in the world.'],
+['largest&country','Russia is the largest country by area.'],
+['how many&state&india','India has 28 states and 8 union territories.'],
+['currency|rupee','The currency of India is the Rupee.']
+];
+/* ===== EXTRA Q&A: SCIENCOPIA 4.0 POSTER QUESTIONS =====
+   Lines marked EDIT are about YOUR project/school - change the answer to the real one. */
+const QA3=[
+['principle|principal','The principal of RPM Academy is Mr. Krishna Singh.'],
+['rpm&full|form|stand|abbreviation','RPM is the short name of our school, RPM Academy, Kusmhi, Gorakhpur.'],          /* EDIT: add real full form */
+['branch&how many|number|academy|rpm','I know about our RPM Academy campus at Kusmhi, Gorakhpur.'],                       /* EDIT: add number of branches */
+['organizer|organiser|organized|organised','Sciencopia 4.0 is organized by RPM Academy, Kusmhi, Gorakhpur.'],
+['learn','From this exhibition we learned teamwork, coding, artificial intelligence and how to turn an idea into a working project.'],
+['future&exhibition','Science exhibitions will use more AI, robots and virtual reality, and will inspire students to solve real problems.'],
+['favourite|favorite&exhibition|part','My favourite part is controlling the robot with hand gestures and talking to it.'],
+['project&society|helpful|useful|benefit','Our project shows how AI can help people learn, ask questions by voice and control machines without touching them, which can help students and people with disabilities.'],
+['industry&4 0|4|four|revolution','Industry 4.0 is the fourth industrial revolution, where AI, robots, automation and data make factories smart.'],
+['after&exhibition','After the exhibition we will keep improving our project, add new features and learn more coding and AI.'],
+['message|closing|closed','Thank you for visiting our project. Science helps us to innovate, explore and inspire. Jai Hind!'],
+['generation&beta&pro','Generation Beta Pro is the idea of a smart, advanced future for the children of Generation Beta, powered by AI and technology.'],   /* EDIT */
+['generation&beta','Generation Beta is the generation of children born from 2025 to 2039. They will grow up with AI and smart technology.'],
+['in your project|inside your project|project contain|project include|your project have','Our project Tejas X Arena has three parts: Pragya Core for voice questions and robot control, Kurukshetra Arena for a robot boxing battle, and Akash Lekhan for writing in the air with your finger.'],
+['science exhibition','A science exhibition is an event where students show their projects, models and ideas to explain science and technology.'],
+['exhibition&name','The name of this exhibition is Sciencopia 4.0, the annual inter-house science and technology fest of RPM Academy.'],
+['sciencopia&mean|meaning|stand','Sciencopia means a rich collection of science, like a treasure of science and technology.'],
+['4 0&mean|meaning','4.0 means the fourth edition of Sciencopia, and it also reminds us of Industry 4.0.'],
+['theme','The theme of Sciencopia 4.0 is Innovate, Explore and Inspire.'],
+['important|importance&exhibition','Science exhibitions help students learn by doing, build confidence and think creatively.'],
+['participate|participated|take part','We participated to learn, to show our ideas and to inspire other students.'],
+['project&name|called|title','Our project name is Tejas X Arena.'],                                                   /* EDIT if different */
+['project&theme|match','Our project matches the theme by innovating with AI, exploring robots and gestures, and inspiring students to love technology.'],
+['history','History is the study of past events and how people lived in earlier times.'],
+['ashoka|asoka','Ashoka was a great Mauryan emperor who ruled around 268 to 232 BCE. After the Kalinga war he gave up violence and spread Buddhism.'],
+['akbar','Akbar was the third Mughal emperor, ruling from 1556 to 1605. He was known for religious tolerance and a strong administration.'],
+['maurya&empire|what|is','The Mauryan Empire was founded by Chandragupta Maurya around 321 BCE with help from Chanakya. Ashoka was its greatest ruler.'],
+['mughal&empire|what|is','The Mughal Empire was founded by Babur in 1526 after the First Battle of Panipat and ruled much of India for over 300 years.'],
+['british','The British ruled India for about 190 years, from the Battle of Plassey in 1757 until independence in 1947.'],
+['mahatma|gandhi&who|tell|about|what','Mahatma Gandhi led India freedom struggle through non-violence and truth. He is called the Father of the Nation.'],
+['constitution','The Constitution is the supreme law of India. It came into effect on 26th January 1950.'],
+['chanakya|kautilya','Chanakya, also called Kautilya, was the teacher and adviser of Chandragupta Maurya and wrote the Arthashastra.'],
+['gupta&period|age|called|era','The Gupta period is called the Golden Age of India, because of great progress in science, art and literature.'],
+['democracy','Democracy is a government of the people, by the people and for the people.'],
+['agriculture','Agriculture is the science and practice of farming: growing crops and rearing animals for food.'],
+['globe','A globe is a round model of the Earth that shows continents and oceans.'],
+['solar system','The solar system is the Sun and everything that moves around it: eight planets, moons, asteroids and comets.'],
+['force','Force is a push or a pull. Its unit is the newton.'],
+['friction','Friction is the force that opposes the motion between two surfaces in contact.'],
+['pressure','Pressure is force acting on a unit area. Its unit is the pascal.'],
+['sound','Sound is energy produced by vibrations. It needs a medium and cannot travel in a vacuum.'],
+['light','Light is a form of energy that makes things visible. It travels at about 300,000 kilometers per second.'],
+['reflection','Reflection is the bouncing back of light from a surface. The angle of incidence equals the angle of reflection.'],
+['cell','A cell is the basic structural and functional unit of all living things.'],
+['crop','Crop production means growing crops: preparing soil, sowing seeds, adding manure, irrigation, protecting crops, harvesting and storage.'],
+['combustion','Combustion is the burning of a substance in oxygen, giving heat and light.'],
+['coal|petroleum','Coal and petroleum are fossil fuels formed from the remains of plants and animals millions of years ago. They are non-renewable.'],
+['conservation','Conservation means protecting and using natural resources wisely so they last for the future.'],
+['pollution','Pollution is the addition of harmful substances to air, water or soil.'],
+['nonmetal|non metal','Metals are shiny, strong and conduct heat and electricity, like iron and copper. Non-metals are dull, brittle and poor conductors, like carbon and sulphur.']
+];
+/* ===== PART 3 of 3: SMART ANSWER ENGINE + VOICE (replaces old QA, answer, rec, listen) ===== */
+/* Works with ANY question style: what / who / how / where / when / tell me about / explain ...
+   Question words are ignored; only the topic keywords matter. */
+const QA=[...QA1,...QA2,...QA3].map(([k,a])=>[k.split('&').map(g=>g.split('|')),a]);
+const norm=t=>(' '+t.toLowerCase().replace(/[^a-z0-9]+/g,' ')+' ')
+  .replace(/\b(?:[a-z] )+[a-z]\b/g,m=>m.replace(/ /g,''));          /* "i s r o" -> "isro", "a i" -> "ai" */
+const has=(s,t)=>t.length<=3?s.includes(' '+t+' '):s.includes(' '+t);  /* short words exact, long words prefix (plural safe) */
+function find(sp){const s=norm(sp);let best=0,ans=null;
+  QA.forEach(([g,a])=>{if(g.every(o=>o.some(x=>has(s,x)))){
+    const sc=g.length*100+g.flat().filter(x=>has(s,x)).reduce((n,x)=>n+x.length,0);
+    if(sc>best){best=sc;ans=a}}});
+  return ans}
+const EX=['What is photosynthesis?','Who is the Prime Minister of India?','Tell me about Chandrayaan-3','Where is ISRO headquarters?','How many bones are in the human body?','What is AI?','Who invented the telephone?'];
+let exi=0;const miss=()=>'I did not catch that one. Try asking: '+EX[exi++%EX.length];
+const answer=sp=>find(sp)||miss();
+
+let rec;
+function listen(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!R){say('Voice input is not supported here. Please type your question below.');return}
+  try{rec&&rec.abort()}catch(e){}
+  rec=new R();rec.lang='en-IN';rec.interimResults=false;rec.maxAlternatives=3;
+  rec.onresult=e=>{const alts=[...e.results[0]].map(x=>x.transcript);say('You: '+alts[0]);
+    let a=null;for(const t of alts){a=find(t);if(a)break}                 /* try all 3 guesses of the mic */
+    setTimeout(()=>speak(a||miss()),400)};
+  rec.onerror=e=>{cur=-1;say(e.error==='not-allowed'?'Please allow the microphone.':'Could not hear you. Show 1 finger again.')};
+  rec.onend=()=>setTimeout(()=>{cur=-1},3500);                            /* lets "1 finger" work again */
+  try{rec.start();say('\ud83c\udfa4 Listening... ask your question')}catch(e){}}
+
+/* ---- Kurukshetra Arena ---- */
+let pHP=100,oHP=100,started=0,fin=0,pa=null,oa=null,kk=0,lastA=0,lastS=0,spinT=0,ppx=-.8,aiT=2,shd,shield=0;
+function fightInit(i){rig=makeRig(i);rig2=makeRig((i+1)%3);rig.g.scale.setScalar(.55);rig2.g.scale.setScalar(.55);
+rig.g.position.x=-.8;rig2.g.position.x=.8;rig2.g.rotation.y=-Math.PI/2;
+scene.background=new THREE.Color(0x0a1128);const tl=new THREE.TextureLoader();tl.crossOrigin='anonymous';
+tl.load('https://i.postimg.cc/HxrFzV5k/boxing-ring-background-concept-free-vector.jpg',t=>{t.encoding=THREE.sRGBEncoding;scene.background=t},undefined,()=>{});
+shd=new THREE.Mesh(new THREE.SphereGeometry(2.6,32,24),new THREE.MeshBasicMaterial({color:0x00eaff,transparent:true,opacity:.28}));shd.position.y=2.4;shd.visible=false;rig.g.add(shd);
+camera.position.set(0,2.5,innerWidth<innerHeight?14:8);camera.lookAt(0,1.4,0)}
+function swing(r,a){r.armL.rotation.x=r.armR.rotation.x=r.legL.rotation.x=r.legR.rotation.x=0;if(!a)return 0;const s=Math.sin(Math.PI*a.t/.35);
+if(a.k==='kick')(a.i?r.legR:r.legL).rotation.x=-1.3*s;else(a.i?r.armR:r.armL).rotation.x=-1.5*s;return s}
+function fight(dt,t){const P=rig,O=rig2,n=lms.length?tot:-1,now=Date.now(),over=pHP<=0||oHP<=0;
+shield=n===0&&!over;shd.visible=shield;shd.material.opacity+=(.28-shd.material.opacity)*.15;
+$('info').textContent=n<0?(hand?'Show your hand':'Hand AI not ready'):'Fingers: '+n+(shield?'  \ud83d\udee1 SHIELD':'');
+ppx+=((n===1?-1.8:-.8)-ppx)*.1;
+if(!over&&n>0&&n!==5){
+if(n===2&&!spinT&&now-lastS>1500){spinT=1;lastS=now}
+if(!pa){let k=0;if(n===3&&now-lastA>380)k=1;if(n===4&&now-lastA>650)k=2;
+if(k){kk++;pa={k:k===1&&kk%3===0?'kick':'punch',t:0,h:0,i:kk%2};sfx(180,.1,'square',.12,90);lastA=now;if(!started){started=1;say('Fight!')}}}}
+if(spinT>0)spinT-=dt;P.g.rotation.y=Math.PI/2+(spinT>0?(1-spinT)*Math.PI*2:0);
+let s=swing(P,pa);if(pa){pa.t+=dt;if(pa.t>=.175&&!pa.h){pa.h=1;if(oHP>0&&O.g.position.x-P.g.position.x<1.5){oHP=Math.max(0,oHP-(pa.k==='kick'?8:6));hitFx(O.g.position.x,0)}else sfx(200,.08,'triangle',.08);$('oh').style.width=oHP+'%'}if(pa.t>=.35)pa=null}
+P.g.position.x=ppx+.4*s;
+if(started&&!over){aiT-=dt;if(aiT<=0&&!oa){oa={k:Math.random()<.3?'kick':'punch',t:0,h:0,i:Math.random()<.5?1:0};aiT=.6+Math.random()*.4}}
+s=swing(O,oa);if(oa){oa.t+=dt;if(oa.t>=.175&&!oa.h){oa.h=1;if(shield){shd.material.opacity=.7;sfx(700,.15,'sine',.2)}else if(pHP>0&&O.g.position.x-P.g.position.x<1.5){pHP=Math.max(0,pHP-(oa.k==='kick'?7:5));hitFx(P.g.position.x,1);$('ph').style.width=pHP+'%'}}if(oa.t>=.35)oa=null}
+O.g.position.x=.8-.4*s;
+P.g.position.y=O.g.position.y=-1.3+Math.sin(t*2)*.04;const bp=(t%4.4)/4.4,bl=bp<.94?1:bp<.97?1-(bp-.94)/.03*.92:.08+(bp-.97)/.03*.92;P.blink(bl);O.blink(bl);
+sparks=sparks.filter(q=>{q.scale.multiplyScalar(.88);if(q.scale.x<.1){scene.remove(q);return false}return true});camera.position.x=shake>.01?(Math.random()-.5)*shake:0;shake*=.85;
+if(over){const L=pHP<=0?P:O,W=L===P?O:P;L.R.rotation.x+=(-1.5-L.R.rotation.x)*.08;W.armL.rotation.z=-2.4;W.armR.rotation.z=2.4;if(!fin){fin=1;speak(L===P?'AI robot wins!':'You win, sir!');sfx(523,.5,'triangle',.25,1046);setTimeout(()=>{$('ot').textContent=L===P?'AI WINS':'YOU WIN!';$('over').style.display='flex'},1500)}}}
+
+/* ---- start + main loop ---- */
+function start(i){document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));initStage();
+if(kind==='normal'){rig=makeRig(i);decor();$('ask').style.display='flex';showHelp();speak('Welcome to Pragya Core. Show one finger and ask me a question.')}
+else{fightInit(i);$('hp').style.display='flex';showHelp();banner('ROUND 1',1300,()=>banner('FIGHT!',900))}
+startCam();loop()}
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;detect();
+if(kind==='write')write();else{if(kind==='normal')normal(dt,t);else fight(dt,t);renderer.render(scene,camera)}}
+</script>
+</body></html>
